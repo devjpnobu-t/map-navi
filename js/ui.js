@@ -30,6 +30,18 @@ const els = {
   modeButtons: document.querySelectorAll('.mode-switch__button'),
   routeSummary: $('route-summary'),
   panelHint: $('panel-hint'),
+  startNavButton: $('start-nav-button'),
+
+  guidance: $('guidance'),
+  guidanceDistance: $('guidance-distance'),
+  guidanceAction: $('guidance-action'),
+  guidanceRoad: $('guidance-road'),
+  navPanel: $('nav-panel'),
+  navSummary: $('nav-summary'),
+  navEndButton: $('nav-end-button'),
+  arrivedPanel: $('arrived-panel'),
+  arrivedName: $('arrived-name'),
+  arrivedBackButton: $('arrived-back-button'),
 };
 
 // ---- メッセージ -------------------------------------------------------
@@ -69,7 +81,9 @@ els.messageAction.addEventListener('click', () => {
 let shownResults = null;
 
 // 検索結果の一覧を表示する。results が null なら閉じる
-export function renderSearch({ searching, results, query, onSelect }) {
+export function renderSearch({ visible, searching, results, query, onSelect }) {
+  els.searchForm.hidden = !visible;
+  if (!visible) results = null;
   els.searchButton.disabled = searching;
   els.searchButton.textContent = searching ? '検索中…' : '検索';
 
@@ -112,13 +126,19 @@ export function renderPanel({
 }) {
   els.startName.textContent = startText;
   els.useGpsButton.hidden = !canUseGps;
-  els.startRow.hidden = picking;
   els.pickPanel.hidden = !picking;
 
   const previewing = screen === 'ROUTE_PREVIEW';
+  const navigating = screen === 'NAVIGATING';
+  const arrived = screen === 'ARRIVED';
+  els.startRow.hidden = picking || navigating || arrived;
   els.routePanel.hidden = !previewing;
+  els.navPanel.hidden = !navigating;
+  els.arrivedPanel.hidden = !arrived;
   els.destName.textContent = destination?.name ?? '';
-  els.panelHint.hidden = previewing || picking;
+  els.arrivedName.textContent = destination?.name ?? '';
+  els.panelHint.hidden = previewing || picking || navigating || arrived;
+  els.startNavButton.disabled = routing || !route;
 
   for (const button of els.modeButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
@@ -127,6 +147,19 @@ export function renderPanel({
   els.routeSummary.textContent = routing
     ? 'ルートを検索中…'
     : route ? `${formatDistance(route.distance)} ・ ${formatDuration(route.duration)}` : '';
+}
+
+// ナビ中の表示。guidance は画面上部の案内(guidance.js の guidanceForDisplay の形)、
+// remaining は目的地までの残りの道のり(m)
+export function renderNavigation({ guidance, remaining }) {
+  els.guidance.hidden = !guidance;
+  if (guidance) {
+    els.guidanceDistance.textContent = guidance.distance;
+    els.guidanceAction.textContent = guidance.action;
+    els.guidanceRoad.textContent = guidance.road;
+    els.guidanceRoad.hidden = !guidance.road;
+  }
+  els.navSummary.textContent = remaining == null ? '' : `残り ${formatDistance(remaining)}`;
 }
 
 // 距離の表示(例:850m、3.2km)
@@ -150,7 +183,11 @@ export function bindHandlers({
   onSearch, onSearchClose,
   onPickStart, onUseGps, onDemoStart, onPickCancel,
   onRouteCancel, onModeChange,
+  onStartNav, onNavEnd, onArrivedBack,
 }) {
+  els.startNavButton.addEventListener('click', onStartNav);
+  els.navEndButton.addEventListener('click', onNavEnd);
+  els.arrivedBackButton.addEventListener('click', onArrivedBack);
   for (const button of els.modeButtons) {
     button.addEventListener('click', () => onModeChange(button.dataset.mode));
   }

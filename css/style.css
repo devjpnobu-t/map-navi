@@ -151,6 +151,44 @@ body {
   line-height: 1.5;
 }
 
+/* ---- ナビ中の次の曲がり角 ---- */
+
+.guidance {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #0b5a36;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  color: #fff;
+}
+
+.guidance__distance {
+  flex: none;
+  font-size: 30px;
+  font-weight: bold;
+  line-height: 1.1;
+}
+
+.guidance__body {
+  min-width: 0;
+}
+
+.guidance__action {
+  font-size: 22px;
+  font-weight: bold;
+  line-height: 1.3;
+}
+
+.guidance__road {
+  overflow: hidden;
+  font-size: 14px;
+  opacity: 0.85;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---- メッセージ ---- */
 
 .message {
@@ -297,6 +335,40 @@ body {
   font-size: 18px;
   font-weight: bold;
   text-align: right;
+}
+
+.nav-summary {
+  margin: 0;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.arrived-panel {
+  text-align: center;
+}
+
+.arrived-panel__title {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.arrived-panel__name {
+  margin: 4px 0 12px;
+  color: var(--sub-text);
+}
+
+.arrived-panel .button {
+  width: 100%;
+}
+
+.route-panel > .button-row,
+.nav-panel > .button-row {
+  margin-top: 8px;
+}
+
+.button-row__spacer {
+  flex: 1;
 }
 
 .button-row {

@@ -56,3 +56,9 @@ export const OSRM_INTERVAL_MS = 1000; // 1秒に1回までを目安にする
 
 // 最初に選ばれている移動手段(デモは車で行う。requirements.md 8章)
 export const DEFAULT_TRAVEL_MODE = 'car';
+
+// ナビ中の地図の拡大率
+export const NAV_ZOOM = 17;
+
+// 目的地までの残りがこの距離以下になったら到着とする(m。design.md 3.6節・確認事項5)
+export const ARRIVE_DISTANCE_M = { foot: 20, car: 30 };

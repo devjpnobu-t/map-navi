@@ -106,6 +106,19 @@ export function createMapView(elementId, {
       }
     },
 
+    // 現在地のマーカーと誤差の円を消す
+    hideUserLocation() {
+      userMarker?.remove();
+      accuracyCircle?.remove();
+      userMarker = null;
+      accuracyCircle = null;
+    },
+
+    // ナビ中に、地図の中心を位置に合わせる。拡大率は変えない
+    followTo(latlng, { animate }) {
+      map.setView(latlng, map.getZoom(), { animate });
+    },
+
     // 手動で指定した出発地のマーカー。null なら消す
     setStartMarker(latlng) {
       startMarker = placePin(startMarker, latlng, '出発', 'start');

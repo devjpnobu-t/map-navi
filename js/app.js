@@ -2,17 +2,19 @@
 
 import {
   DEMO_START, PICKED_POINT_NAME, LOCATED_ZOOM, POOR_ACCURACY_M, MESSAGE_TIMEOUT_MS,
-  DEFAULT_TRAVEL_MODE,
+  DEFAULT_TRAVEL_MODE, NAV_ZOOM, ARRIVE_DISTANCE_M,
 } from './config.js';
 import { watchLocation, LocationError } from './location.js';
 import { searchPlaces } from './search.js';
 import { findRoute } from './routing.js';
+import { createNavigator } from './navigation.js';
+import { guidanceForDisplay } from './guidance.js';
 import { describeError } from './http.js';
 import { createMapView } from './map.js';
 import * as ui from './ui.js';
 
 const state = {
-  // 画面の状態(design.md 1章):MAP / SEARCH_RESULTS / ROUTE_PREVIEW
+  // 画面の状態(design.md 1章):MAP / SEARCH_RESULTS / ROUTE_PREVIEW / NAVIGATING / ARRIVED
   screen: 'MAP',
   screenBeforeSearch: 'MAP', // 検索結果を閉じたときに戻る状態
 
@@ -35,6 +37,10 @@ const state = {
   mode: DEFAULT_TRAVEL_MODE, // 'foot'(徒歩)/ 'car'(車)
   route: null,            // routing.js が返すルート
   routing: false,         // ルートを検索中か
+
+  // ナビ
+  // { source: 'gps' | 'sim', navigator, position: 最新の位置, result: navigator.update の結果 }
+  nav: null,
 };
 
 let routeRequestId = 0; // 古いルート検索の結果を捨てるための番号
@@ -43,6 +49,7 @@ const mapView = createMapView('map', {
   onLocateClick: handleLocateClick,
   onMapClick: handleMapClick,
   onMapLongPress: (latlng) => {
+    if (isNavScreen()) return;
     // 出発地を指定している途中の長押しは、出発地の指定として扱う
     if (state.picking) handleMapClick(latlng);
     else chooseDestination({ name: PICKED_POINT_NAME, latlng });
@@ -80,6 +87,9 @@ ui.bindHandlers({
     }
     updateRoute(start, state.destination, mode);
   },
+  onStartNav: () => startNavigation('gps'),
+  onNavEnd: backToMap,
+  onArrivedBack: backToMap,
 });
 
 const stopWatching = watchLocation({ onPosition: handlePosition, onError: handleLocationError });
@@ -116,7 +126,7 @@ function setManualStart(name, latlng) {
 }
 
 function handleMapClick(latlng) {
-  if (state.picking) {
+  if (state.picking && !isNavScreen()) {
     setManualStart(PICKED_POINT_NAME, latlng);
   }
 }
@@ -148,6 +158,12 @@ function handlePosition(pos) {
   const recovered = state.gpsStatus === 'error';
   state.gps = { ...pos, poor: pos.accuracy > POOR_ACCURACY_M };
   state.gpsStatus = 'ok';
+
+  // ナビ中・到着画面では、マーカーはナビの位置を示す
+  if (isNavScreen()) {
+    if (state.nav?.source === 'gps') handleNavPosition(state.gps);
+    return;
+  }
 
   mapView.showUserLocation(state.gps);
   if (state.follow) {
@@ -200,7 +216,10 @@ function handleLocationError(code) {
 }
 
 function handleLocateClick() {
-  if (state.gps) {
+  if (state.nav?.position) {
+    state.follow = true;
+    mapView.setView(state.nav.position.latlng, NAV_ZOOM);
+  } else if (state.gps) {
     state.follow = true;
     mapView.setView(state.gps.latlng, LOCATED_ZOOM);
   } else if (state.manualStart) {
@@ -307,12 +326,109 @@ async function updateRoute(start, place, mode) {
 function cancelRoute() {
   routeRequestId++; // 検索中なら、その結果を捨てる
   state.routing = false;
+  backToMap();
+}
+
+// ---- ナビ(F5) --------------------------------------------------------
+
+function isNavScreen() {
+  return state.screen === 'NAVIGATING' || state.screen === 'ARRIVED';
+}
+
+// ナビを始める。source は 'gps'(案内開始)か 'sim'(シミュレーション開始)
+function startNavigation(source) {
+  const route = state.route;
+  if (!route) return;
+  if (source === 'gps' && !state.gps) {
+    ui.showMessage('現在地を取得できていないため、案内を開始できません', { type: 'error', timeout: MESSAGE_TIMEOUT_MS });
+    return;
+  }
+
+  state.nav = {
+    source,
+    navigator: createNavigator(route, { arriveDistance: ARRIVE_DISTANCE_M[route.mode] }),
+    position: null,
+    result: null,
+  };
+  state.screen = 'NAVIGATING';
+  state.follow = true;
+  stopPicking();
+  ui.hideMessage();
+  requestWakeLock();
+
+  if (source === 'gps') {
+    mapView.setView(state.gps.latlng, NAV_ZOOM);
+    handleNavPosition(state.gps);
+  }
+  render();
+}
+
+// ナビ中に位置を受け取ったとき(GPS・シミュレーション共通)
+function handleNavPosition(pos) {
+  const nav = state.nav;
+  if (!nav || state.screen !== 'NAVIGATING') return;
+
+  const result = nav.navigator.update(pos);
+  nav.position = pos;
+  nav.result = result;
+
+  mapView.showUserLocation({ ...pos, poor: pos.accuracy > POOR_ACCURACY_M });
+  if (state.follow) {
+    // シミュレーションは1秒に10回動くので、アニメーションさせない
+    mapView.followTo(pos.latlng, { animate: nav.source === 'gps' });
+  }
+
+  if (result.arrived) {
+    arrive();
+    return;
+  }
+  render();
+}
+
+function arrive() {
+  state.screen = 'ARRIVED';
+  releaseWakeLock();
+  render();
+}
+
+// 地図(MAP)に戻る。目的地・ルート・ナビを片付ける
+function backToMap() {
+  state.nav = null;
+  releaseWakeLock();
   state.destination = null;
   state.route = null;
   state.screen = 'MAP';
   ui.hideMessage();
+  // マーカーを GPS の現在地に戻す
+  if (state.gps) mapView.showUserLocation(state.gps);
+  else mapView.hideUserLocation();
   render();
 }
+
+// ナビ中は画面が消えないようにする(design.md 確認事項8)。対応しないブラウザでは何もしない
+let wakeLock = null;
+
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator)) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+  } catch {
+    wakeLock = null; // 電池残量が少ないときなどは断られる
+  }
+}
+
+function releaseWakeLock() {
+  wakeLock?.release();
+  wakeLock = null;
+}
+
+// 画面が裏に回ると解除されるので、表に戻ったらかけ直す
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.screen === 'NAVIGATING'
+      && (!wakeLock || wakeLock.released)) {
+    requestWakeLock();
+  }
+});
 
 // ---- 表示 -------------------------------------------------------------
 
@@ -338,6 +454,7 @@ function startText() {
 
 function render() {
   ui.renderSearch({
+    visible: !isNavScreen(),
     searching: state.searching,
     results: state.screen === 'SEARCH_RESULTS' ? state.searchResults : null,
     query: state.searchQuery,
@@ -359,5 +476,13 @@ function render() {
     state.pendingDestination?.latlng ?? state.destination?.latlng ?? null,
   );
   mapView.showRoute(state.route?.points ?? null);
-  mapView.setLocateActive(state.follow && !!state.gps && !state.manualStart);
+  mapView.setLocateActive(
+    state.nav ? state.follow : state.follow && !!state.gps && !state.manualStart,
+  );
+
+  const result = state.screen === 'NAVIGATING' ? state.nav?.result : null;
+  ui.renderNavigation({
+    guidance: result?.nextTurn ? guidanceForDisplay(result.nextTurn) : null,
+    remaining: result?.remaining ?? null,
+  });
 }

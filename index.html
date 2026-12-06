@@ -14,6 +14,15 @@
 
       <!-- 地図の上に重ねる部品(上から検索ボックス、検索結果、メッセージ) -->
       <div class="top-area">
+        <!-- ナビ中の次の曲がり角 -->
+        <div id="guidance" class="guidance" hidden>
+          <div id="guidance-distance" class="guidance__distance"></div>
+          <div class="guidance__body">
+            <div id="guidance-action" class="guidance__action"></div>
+            <div id="guidance-road" class="guidance__road"></div>
+          </div>
+        </div>
+
         <form id="search-form" class="search-form" role="search">
           <input id="search-input" class="search-form__input" type="search"
                  placeholder="住所・施設名で検索" aria-label="住所・施設名"
@@ -69,6 +78,25 @@
           </div>
           <p id="route-summary" class="route-summary"></p>
         </div>
+        <div class="button-row">
+          <button id="start-nav-button" type="button" class="button button--primary button--wide">案内開始</button>
+        </div>
+      </div>
+
+      <!-- ナビ中 -->
+      <div id="nav-panel" class="nav-panel" hidden>
+        <p id="nav-summary" class="nav-summary"></p>
+        <div class="button-row">
+          <span class="button-row__spacer"></span>
+          <button id="nav-end-button" type="button" class="button">終了</button>
+        </div>
+      </div>
+
+      <!-- 到着 -->
+      <div id="arrived-panel" class="arrived-panel" hidden>
+        <p class="arrived-panel__title">目的地に到着しました</p>
+        <p id="arrived-name" class="arrived-panel__name"></p>
+        <button id="arrived-back-button" type="button" class="button button--primary button--wide">地図に戻る</button>
       </div>
 
       <p id="panel-hint" class="panel__hint">検索するか、地図を長押し(PCは右クリック)して目的地を指定</p>
