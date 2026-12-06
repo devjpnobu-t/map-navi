@@ -2,9 +2,11 @@
 
 import {
   DEMO_START, PICKED_POINT_NAME, LOCATED_ZOOM, POOR_ACCURACY_M, MESSAGE_TIMEOUT_MS,
+  DEFAULT_TRAVEL_MODE,
 } from './config.js';
 import { watchLocation, LocationError } from './location.js';
 import { searchPlaces } from './search.js';
+import { findRoute } from './routing.js';
 import { describeError } from './http.js';
 import { createMapView } from './map.js';
 import * as ui from './ui.js';
@@ -28,7 +30,14 @@ const state = {
   searchResults: null,    // 候補の配列
   destination: null,      // 目的地 { name, latlng }
   pendingDestination: null, // 出発地が決まったら目的地にする地点
+
+  // ルート
+  mode: DEFAULT_TRAVEL_MODE, // 'foot'(徒歩)/ 'car'(車)
+  route: null,            // routing.js が返すルート
+  routing: false,         // ルートを検索中か
 };
+
+let routeRequestId = 0; // 古いルート検索の結果を捨てるための番号
 
 const mapView = createMapView('map', {
   onLocateClick: handleLocateClick,
@@ -62,6 +71,15 @@ ui.bindHandlers({
     render();
   },
   onRouteCancel: cancelRoute,
+  onModeChange: (mode) => {
+    const start = getStartPoint();
+    if (mode === state.mode || !state.destination) return;
+    if (!start) {
+      ui.showMessage('先に出発地を指定してください', { timeout: MESSAGE_TIMEOUT_MS });
+      return;
+    }
+    updateRoute(start, state.destination, mode);
+  },
 });
 
 const stopWatching = watchLocation({ onPosition: handlePosition, onError: handleLocationError });
@@ -94,7 +112,7 @@ function setManualStart(name, latlng) {
   ui.hideMessage();
   mapView.setView(latlng, LOCATED_ZOOM);
   render();
-  continuePendingDestination();
+  if (!continuePendingDestination()) rerouteFromNewStart();
 }
 
 function handleMapClick(latlng) {
@@ -112,6 +130,15 @@ function handleUseGps() {
     ui.showMessage('現在地を取得しています。しばらくお待ちください', { timeout: MESSAGE_TIMEOUT_MS });
   }
   render();
+  rerouteFromNewStart();
+}
+
+// ルート確認中に出発地が変わったら、新しい出発地からルートを引き直す
+function rerouteFromNewStart() {
+  const start = getStartPoint();
+  if (state.screen === 'ROUTE_PREVIEW' && state.destination && start) {
+    updateRoute(start, state.destination, state.mode);
+  }
 }
 
 // ---- 現在地 -----------------------------------------------------------
@@ -218,7 +245,8 @@ function closeSearch() {
 
 // 目的地を決める(検索の候補を選んだとき・地図を長押ししたとき)
 function chooseDestination(place) {
-  if (!getStartPoint()) {
+  const start = getStartPoint();
+  if (!start) {
     // 出発地が決まっていないので、先に指定してもらう
     state.pendingDestination = place;
     state.screen = 'MAP';
@@ -229,25 +257,60 @@ function chooseDestination(place) {
   }
 
   stopPicking();
-  state.destination = place;
-  state.screen = 'ROUTE_PREVIEW';
-  state.follow = false;
-  mapView.setView(place.latlng, LOCATED_ZOOM);
   render();
+  updateRoute(start, place, state.mode);
 }
 
-// 目的地を待たせていて、出発地が決まったら続ける
+// 目的地を待たせていて、出発地が決まったら続ける。続けたら true を返す
 function continuePendingDestination() {
   const place = state.pendingDestination;
   if (place && getStartPoint()) {
     state.pendingDestination = null;
     chooseDestination(place);
+    return true;
+  }
+  return false;
+}
+
+// ---- ルート検索(F4) --------------------------------------------------
+
+// ルートを検索し、成功したらルート確認(ROUTE_PREVIEW)にする。
+// 失敗したら、今の状態のままエラーを出す(design.md 1.2節)
+async function updateRoute(start, place, mode) {
+  const requestId = ++routeRequestId;
+  state.routing = true;
+  if (state.screen !== 'ROUTE_PREVIEW') ui.showMessage('ルートを検索中…');
+  render();
+
+  try {
+    const route = await findRoute(start.latlng, place.latlng, mode);
+    if (requestId !== routeRequestId) return; // その後に別の検索をした
+
+    state.destination = place;
+    state.mode = mode;
+    state.route = route;
+    state.screen = 'ROUTE_PREVIEW';
+    state.follow = false;
+    ui.hideMessage();
+    mapView.fitPoints([start.latlng, place.latlng, ...route.points]);
+  } catch (err) {
+    if (requestId !== routeRequestId) return;
+    showError(err, () => updateRoute(start, place, mode));
+  } finally {
+    if (requestId === routeRequestId) {
+      state.routing = false;
+      render();
+    }
   }
 }
 
 function cancelRoute() {
+  routeRequestId++; // 検索中なら、その結果を捨てる
+  state.routing = false;
   state.destination = null;
+  state.route = null;
   state.screen = 'MAP';
+  ui.hideMessage();
   render();
 }
 
@@ -286,13 +349,15 @@ function render() {
     picking: state.picking,
     screen: state.screen,
     destination: state.destination,
+    mode: state.mode,
+    route: state.route,
+    routing: state.routing,
   });
   mapView.setPicking(state.picking);
   mapView.setStartMarker(state.manualStart?.latlng ?? null);
   mapView.setDestinationMarker(
-    (state.screen === 'ROUTE_PREVIEW' && state.destination?.latlng)
-      || state.pendingDestination?.latlng
-      || null,
+    state.pendingDestination?.latlng ?? state.destination?.latlng ?? null,
   );
+  mapView.showRoute(state.route?.points ?? null);
   mapView.setLocateActive(state.follow && !!state.gps && !state.manualStart);
 }

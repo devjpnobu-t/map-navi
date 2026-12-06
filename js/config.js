@@ -46,3 +46,13 @@ export const REQUEST_TIMEOUT_MS = 10000;
 export const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
 export const NOMINATIM_INTERVAL_MS = 1000; // 1秒に1回まで
 export const SEARCH_LIMIT = 5;
+
+// ルート検索(FOSSGIS の OSRM サーバー。design.md 4.2節・確認事項1)
+export const OSRM_URLS = {
+  foot: 'https://routing.openstreetmap.de/routed-foot/route/v1/foot',
+  car: 'https://routing.openstreetmap.de/routed-car/route/v1/driving',
+};
+export const OSRM_INTERVAL_MS = 1000; // 1秒に1回までを目安にする
+
+// 最初に選ばれている移動手段(デモは車で行う。requirements.md 8章)
+export const DEFAULT_TRAVEL_MODE = 'car';

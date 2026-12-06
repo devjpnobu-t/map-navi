@@ -27,6 +27,8 @@ const els = {
   routePanel: $('route-panel'),
   destName: $('dest-name'),
   routeCancelButton: $('route-cancel-button'),
+  modeButtons: document.querySelectorAll('.mode-switch__button'),
+  routeSummary: $('route-summary'),
   panelHint: $('panel-hint'),
 };
 
@@ -105,7 +107,9 @@ export function setDemoStartLabel(name) {
   els.demoStartButton.textContent = name;
 }
 
-export function renderPanel({ startText, canUseGps, picking, screen, destination }) {
+export function renderPanel({
+  startText, canUseGps, picking, screen, destination, mode, route, routing,
+}) {
   els.startName.textContent = startText;
   els.useGpsButton.hidden = !canUseGps;
   els.startRow.hidden = picking;
@@ -115,6 +119,29 @@ export function renderPanel({ startText, canUseGps, picking, screen, destination
   els.routePanel.hidden = !previewing;
   els.destName.textContent = destination?.name ?? '';
   els.panelHint.hidden = previewing || picking;
+
+  for (const button of els.modeButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    button.disabled = routing;
+  }
+  els.routeSummary.textContent = routing
+    ? 'ルートを検索中…'
+    : route ? `${formatDistance(route.distance)} ・ ${formatDuration(route.duration)}` : '';
+}
+
+// 距離の表示(例:850m、3.2km)
+function formatDistance(meters) {
+  if (meters < 1000) return `${Math.round(meters / 10) * 10}m`;
+  return `${(meters / 1000).toFixed(1)}km`;
+}
+
+// 所要時間の表示(例:約12分、約1時間5分)
+function formatDuration(seconds) {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  if (minutes < 60) return `約${minutes}分`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `約${hours}時間${rest}分` : `約${hours}時間`;
 }
 
 // ---- 操作の受け付け ---------------------------------------------------
@@ -122,8 +149,11 @@ export function renderPanel({ startText, canUseGps, picking, screen, destination
 export function bindHandlers({
   onSearch, onSearchClose,
   onPickStart, onUseGps, onDemoStart, onPickCancel,
-  onRouteCancel,
+  onRouteCancel, onModeChange,
 }) {
+  for (const button of els.modeButtons) {
+    button.addEventListener('click', () => onModeChange(button.dataset.mode));
+  }
   els.searchForm.addEventListener('submit', (e) => {
     e.preventDefault();
     els.searchInput.blur(); // スマホのキーボードを閉じる

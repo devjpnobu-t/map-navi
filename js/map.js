@@ -1,7 +1,7 @@
 // Leaflet の地図、マーカー、地図上のボタン。表示だけを受け持ち、判断は app.js に任せる。
 
 import {
-  TILE_URL, TILE_ATTRIBUTION, MAX_ZOOM, DEFAULT_CENTER, DEFAULT_ZOOM,
+  TILE_URL, TILE_ATTRIBUTION, MAX_ZOOM, DEFAULT_CENTER, DEFAULT_ZOOM, LOCATED_ZOOM,
 } from './config.js';
 
 const ACCENT = '#1a73e8';
@@ -52,6 +52,8 @@ export function createMapView(elementId, {
   let accuracyCircle = null;
   let startMarker = null;
   let destMarker = null;
+  let routeLayer = null;
+  let shownRoutePoints = null;
 
   // 文字入りのピン(出発・到着)を、置く・動かす・消す
   function placePin(marker, latlng, label, modifier) {
@@ -112,6 +114,28 @@ export function createMapView(elementId, {
     // 目的地のマーカー。null なら消す
     setDestinationMarker(latlng) {
       destMarker = placePin(destMarker, latlng, '到着', 'dest');
+    },
+
+    // ルートの線を表示する。null なら消す
+    showRoute(points) {
+      if (points === shownRoutePoints) return;
+      shownRoutePoints = points;
+      routeLayer?.remove();
+      routeLayer = null;
+      if (!points) return;
+      routeLayer = L.layerGroup([
+        L.polyline(points, { color: '#fff', weight: 9, opacity: 0.9, interactive: false }),
+        L.polyline(points, { color: ACCENT, weight: 6, opacity: 0.9, interactive: false }),
+      ]).addTo(map);
+    },
+
+    // 渡した点がすべて入るように地図を合わせる。上は検索ボックスの分あける
+    fitPoints(points) {
+      map.fitBounds(L.latLngBounds(points), {
+        paddingTopLeft: [30, 90],
+        paddingBottomRight: [30, 30],
+        maxZoom: LOCATED_ZOOM,
+      });
     },
 
     // 今の地図の範囲 [西, 北, 東, 南](検索で近くを優先するため)
