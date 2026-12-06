@@ -39,6 +39,7 @@ const els = {
   navPanel: $('nav-panel'),
   navSummary: $('nav-summary'),
   navEndButton: $('nav-end-button'),
+  voiceButton: $('voice-button'),
   arrivedPanel: $('arrived-panel'),
   arrivedName: $('arrived-name'),
   arrivedBackButton: $('arrived-back-button'),
@@ -151,7 +152,12 @@ export function renderPanel({
 
 // ナビ中の表示。guidance は画面上部の案内(guidance.js の guidanceForDisplay の形)、
 // remaining は目的地までの残りの道のり(m)
-export function renderNavigation({ guidance, remaining }) {
+export function renderNavigation({ guidance, remaining, voice }) {
+  // voice は { supported, enabled }。音声が使えないブラウザではボタンを出さない
+  els.voiceButton.hidden = !voice.supported;
+  els.voiceButton.setAttribute('aria-pressed', String(voice.enabled));
+  els.voiceButton.textContent = voice.enabled ? '音声 オン' : '音声 オフ';
+
   els.guidance.hidden = !guidance;
   if (guidance) {
     els.guidanceDistance.textContent = guidance.distance;
@@ -183,8 +189,9 @@ export function bindHandlers({
   onSearch, onSearchClose,
   onPickStart, onUseGps, onDemoStart, onPickCancel,
   onRouteCancel, onModeChange,
-  onStartNav, onNavEnd, onArrivedBack,
+  onStartNav, onNavEnd, onArrivedBack, onVoiceToggle,
 }) {
+  els.voiceButton.addEventListener('click', onVoiceToggle);
   els.startNavButton.addEventListener('click', onStartNav);
   els.navEndButton.addEventListener('click', onNavEnd);
   els.arrivedBackButton.addEventListener('click', onArrivedBack);

@@ -2,13 +2,14 @@
 
 import {
   DEMO_START, PICKED_POINT_NAME, LOCATED_ZOOM, POOR_ACCURACY_M, MESSAGE_TIMEOUT_MS,
-  DEFAULT_TRAVEL_MODE, NAV_ZOOM, ARRIVE_DISTANCE_M,
+  DEFAULT_TRAVEL_MODE, NAV_ZOOM, ARRIVE_DISTANCE_M, ANNOUNCE_DISTANCE_M, ANNOUNCE_LEAD_SECONDS,
 } from './config.js';
 import { watchLocation, LocationError } from './location.js';
 import { searchPlaces } from './search.js';
 import { findRoute } from './routing.js';
 import { createNavigator } from './navigation.js';
-import { guidanceForDisplay } from './guidance.js';
+import { guidanceForDisplay, guidanceForSpeech } from './guidance.js';
+import * as voice from './voice.js';
 import { describeError } from './http.js';
 import { createMapView } from './map.js';
 import * as ui from './ui.js';
@@ -39,7 +40,8 @@ const state = {
   routing: false,         // ルートを検索中か
 
   // ナビ
-  // { source: 'gps' | 'sim', navigator, position: 最新の位置, result: navigator.update の結果 }
+  // { source: 'gps' | 'sim', navigator, position: 最新の位置, result: navigator.update の結果,
+  //   announced: 読み上げ済みの曲がり角 }
   nav: null,
 };
 
@@ -90,6 +92,10 @@ ui.bindHandlers({
   onStartNav: () => startNavigation('gps'),
   onNavEnd: backToMap,
   onArrivedBack: backToMap,
+  onVoiceToggle: () => {
+    voice.setEnabled(!voice.isEnabled());
+    render();
+  },
 });
 
 const stopWatching = watchLocation({ onPosition: handlePosition, onError: handleLocationError });
@@ -344,11 +350,15 @@ function startNavigation(source) {
     return;
   }
 
+  // ボタン操作の中で読み上げて、iPhone でも音声を有効にする(design.md 5.2節)
+  voice.unlock('案内を開始します');
+
   state.nav = {
     source,
     navigator: createNavigator(route, { arriveDistance: ARRIVE_DISTANCE_M[route.mode] }),
     position: null,
     result: null,
+    announced: new Set(),
   };
   state.screen = 'NAVIGATING';
   state.follow = true;
@@ -382,10 +392,31 @@ function handleNavPosition(pos) {
     arrive();
     return;
   }
+  announceTurn(result, pos);
   render();
 }
 
+// 次の曲がり角が予告距離に入ったら、その曲がり角について1回だけ読み上げる(F6)
+function announceTurn(result, pos) {
+  const turn = result.nextTurn;
+  if (!turn || state.nav.announced.has(turn.step)) return;
+
+  // 速いときは早めに読み上げる(20倍速の車は1秒に約200m進むため)
+  const threshold = Math.max(
+    ANNOUNCE_DISTANCE_M[state.route.mode],
+    (pos.speed ?? 0) * ANNOUNCE_LEAD_SECONDS,
+  );
+  if (turn.distance > threshold) return;
+
+  state.nav.announced.add(turn.step);
+  // 次の曲がり角もすぐ先なら、続けて読む
+  const following = result.followingTurn;
+  const close = following && following.distance - turn.distance <= threshold;
+  voice.speak(guidanceForSpeech(turn, close ? following : null));
+}
+
 function arrive() {
+  voice.speak('目的地に到着しました', 'arrival');
   state.screen = 'ARRIVED';
   releaseWakeLock();
   render();
@@ -393,6 +424,7 @@ function arrive() {
 
 // 地図(MAP)に戻る。目的地・ルート・ナビを片付ける
 function backToMap() {
+  if (state.nav) voice.stop();
   state.nav = null;
   releaseWakeLock();
   state.destination = null;
@@ -484,5 +516,6 @@ function render() {
   ui.renderNavigation({
     guidance: result?.nextTurn ? guidanceForDisplay(result.nextTurn) : null,
     remaining: result?.remaining ?? null,
+    voice: { supported: voice.isSupported(), enabled: voice.isEnabled() },
   });
 }

@@ -1,7 +1,8 @@
 // 位置情報(GPS)の取得。進行方向も求めて、決まった形で渡す。
 //
 // 渡す位置の形(シミュレーション走行も同じ形にする。design.md 2.1節)
-//   { latlng: [緯度, 経度], accuracy: 誤差(m), heading: 進行方向(度) または null, timestamp }
+//   { latlng: [緯度, 経度], accuracy: 誤差(m), heading: 進行方向(度) または null,
+//     speed: 速度(m/s) または null, timestamp }
 
 import { GEOLOCATION_OPTIONS, HEADING_MIN_SPEED, HEADING_MIN_MOVE_M } from './config.js';
 import { distance, bearing } from './geo.js';
@@ -46,7 +47,13 @@ export function watchLocation({ onPosition, onError }) {
       }
       // 止まっているときは、最後の向きを保つ
 
-      onPosition({ latlng, accuracy, heading, timestamp: pos.timestamp });
+      onPosition({
+        latlng,
+        accuracy,
+        heading,
+        speed: Number.isFinite(speed) ? speed : null,
+        timestamp: pos.timestamp,
+      });
     },
     (err) => {
       const codes = {

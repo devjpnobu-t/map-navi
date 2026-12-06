@@ -62,3 +62,8 @@ export const NAV_ZOOM = 17;
 
 // 目的地までの残りがこの距離以下になったら到着とする(m。design.md 3.6節・確認事項5)
 export const ARRIVE_DISTANCE_M = { foot: 20, car: 30 };
+
+// 曲がり角の手前で読み上げる距離(design.md 5.2節・確認事項5)。
+// 「基本の距離」と「今の速度で ANNOUNCE_LEAD_SECONDS 秒進む距離」の大きいほうで読み上げる
+export const ANNOUNCE_DISTANCE_M = { foot: 30, car: 200 };
+export const ANNOUNCE_LEAD_SECONDS = 8;

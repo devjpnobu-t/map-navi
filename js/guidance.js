@@ -46,6 +46,17 @@ export function formatGuidanceDistance(meters) {
   return `${(meters / 1000).toFixed(1)}km`;
 }
 
+// 読み上げる案内(例:「200メートル先、右方向。」)。
+// following を渡すと、曲がり角が続くときに「その先、左方向」を続けて読む(design.md 5.2節)
+export function guidanceForSpeech(turn, following = null) {
+  const distance = formatGuidanceDistance(turn.distance)
+    .replace(/km$/, 'キロメートル')
+    .replace(/m$/, 'メートル');
+  let text = `${distance}先、${describeManeuver(turn.step)}`;
+  if (following) text += `、その先、${describeManeuver(following.step)}`;
+  return `${text}。`;
+}
+
 // 画面上部に出す案内(例:{ distance: '200m先', action: '右方向', road: '桜田通り' })
 export function guidanceForDisplay(turn) {
   return {
