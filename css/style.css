@@ -46,6 +46,34 @@ body {
   inset: 0;
 }
 
+/* ---- 読み上げの声の選択(左下) ---- */
+
+.voice-menu {
+  position: absolute;
+  z-index: 1000; /* Leaflet の地図より手前 */
+  left: calc(env(safe-area-inset-left) + 10px);
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  color: var(--sub-text);
+  font-size: 13px;
+}
+
+.voice-menu__select {
+  max-width: 150px;
+  min-height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* 16px 未満だと iPhone が選択時に拡大してしまう */
+}
+
 /* ---- 地図の上に重ねる部品(検索ボックス・検索結果・メッセージ) ---- */
 
 .top-area {

@@ -43,6 +43,8 @@ const els = {
   navSummary: $('nav-summary'),
   navEndButton: $('nav-end-button'),
   voiceButton: $('voice-button'),
+  voiceMenu: $('voice-menu'),
+  voiceSelect: $('voice-select'),
   arrivedPanel: $('arrived-panel'),
   arrivedName: $('arrived-name'),
   arrivedBackButton: $('arrived-back-button'),
@@ -201,6 +203,20 @@ function formatDuration(seconds) {
   return rest ? `約${hours}時間${rest}分` : `約${hours}時間`;
 }
 
+// ---- 声の選択 ---------------------------------------------------------
+
+// 左下の声のメニュー。voices は [{ name, label }](おすすめ順)、selected は記憶した声の名前
+// (「自動」なら null)、auto は「自動」のときに使われる声の名前
+export function renderVoiceMenu({ voices, selected, auto }) {
+  els.voiceMenu.hidden = voices.length === 0;
+  const autoOption = new Option(auto ? `自動(${auto})` : '自動', '');
+  els.voiceSelect.replaceChildren(
+    autoOption,
+    ...voices.map((v) => new Option(v.label, v.name)),
+  );
+  els.voiceSelect.value = selected ?? '';
+}
+
 // ---- 操作の受け付け ---------------------------------------------------
 
 export function bindHandlers({
@@ -208,7 +224,10 @@ export function bindHandlers({
   onPickStart, onUseGps, onDemoStart, onPickCancel,
   onRouteCancel, onModeChange,
   onStartNav, onNavEnd, onArrivedBack, onVoiceToggle, onStartSim, onSpeedChange,
+  onVoiceSelect,
 }) {
+  // 空の値は「自動」
+  els.voiceSelect.addEventListener('change', () => onVoiceSelect(els.voiceSelect.value || null));
   els.startSimButton.addEventListener('click', onStartSim);
   for (const button of els.speedButtons) {
     button.addEventListener('click', () => onSpeedChange(Number(button.dataset.speed)));

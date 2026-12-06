@@ -68,6 +68,11 @@ export const ARRIVE_DISTANCE_M = { foot: 20, car: 30 };
 export const ANNOUNCE_DISTANCE_M = { foot: 30, car: 200 };
 export const ANNOUNCE_LEAD_SECONDS = 8;
 
+// 読み上げの速さ(1 が標準)
+export const VOICE_RATE = 1.1;
+// 選んだ声の名前を記憶するときのキー(端末のブラウザにだけ保存する)
+export const VOICE_STORAGE_KEY = 'map-navi.voice';
+
 // シミュレーション走行(design.md 5.1節)
 export const SIM_TICK_MS = 100; // 0.1秒ごとに位置を進める
 export const SIM_DEFAULT_SPEED_MPS = { foot: 4.8 / 3.6, car: 30 / 3.6 }; // 所要時間0の区間の速度

@@ -98,11 +98,18 @@ ui.bindHandlers({
     state.nav?.simulator?.setMultiplier(value);
     render();
   },
+  onVoiceSelect: (name) => {
+    voice.selectVoice(name);
+  },
   onVoiceToggle: () => {
     voice.setEnabled(!voice.isEnabled());
     render();
   },
 });
+
+// 声の一覧は後から届くことがあるので、届くたびにメニューを作り直す
+voice.onVoicesChanged(() => ui.renderVoiceMenu(voice.getVoiceChoices()));
+ui.renderVoiceMenu(voice.getVoiceChoices());
 
 const stopWatching = watchLocation({ onPosition: handlePosition, onError: handleLocationError });
 render();
