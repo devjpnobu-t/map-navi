@@ -295,7 +295,7 @@ body {
   margin-top: 8px;
 }
 
-.mode-switch {
+.segmented {
   display: flex;
   flex: none;
   border: 1px solid var(--accent);
@@ -303,7 +303,7 @@ body {
   overflow: hidden;
 }
 
-.mode-switch__button {
+.segmented__button {
   min-width: 64px;
   min-height: 40px;
   padding: 0 12px;
@@ -315,18 +315,24 @@ body {
   cursor: pointer;
 }
 
-.mode-switch__button + .mode-switch__button {
+.segmented__button + .segmented__button {
   border-left: 1px solid var(--accent);
 }
 
-.mode-switch__button[aria-pressed="true"] {
+.segmented__button[aria-pressed="true"] {
   background: var(--accent);
   color: #fff;
   font-weight: bold;
 }
 
-.mode-switch__button:disabled {
+.segmented__button:disabled {
   cursor: default;
+}
+
+.segmented--compact .segmented__button {
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 8px;
 }
 
 .route-summary {

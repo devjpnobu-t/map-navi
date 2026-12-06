@@ -72,13 +72,14 @@
           <button id="route-cancel-button" type="button" class="button">取消</button>
         </div>
         <div class="route-panel__summary-row">
-          <div class="mode-switch" role="group" aria-label="移動手段">
-            <button type="button" class="mode-switch__button" data-mode="foot">徒歩</button>
-            <button type="button" class="mode-switch__button" data-mode="car">車</button>
+          <div class="segmented" role="group" aria-label="移動手段">
+            <button type="button" class="segmented__button" data-mode="foot">徒歩</button>
+            <button type="button" class="segmented__button" data-mode="car">車</button>
           </div>
           <p id="route-summary" class="route-summary"></p>
         </div>
         <div class="button-row">
+          <button id="start-sim-button" type="button" class="button button--wide">シミュレーション開始</button>
           <button id="start-nav-button" type="button" class="button button--primary button--wide">案内開始</button>
         </div>
       </div>
@@ -88,6 +89,11 @@
         <p id="nav-summary" class="nav-summary"></p>
         <div class="button-row">
           <button id="voice-button" type="button" class="button" aria-pressed="true">音声 オン</button>
+          <div id="speed-switch" class="segmented segmented--compact" role="group" aria-label="シミュレーションの速度">
+            <button type="button" class="segmented__button" data-speed="1">等倍</button>
+            <button type="button" class="segmented__button" data-speed="5">5倍</button>
+            <button type="button" class="segmented__button" data-speed="20">20倍</button>
+          </div>
           <span class="button-row__spacer"></span>
           <button id="nav-end-button" type="button" class="button">終了</button>
         </div>

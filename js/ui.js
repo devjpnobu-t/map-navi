@@ -27,7 +27,10 @@ const els = {
   routePanel: $('route-panel'),
   destName: $('dest-name'),
   routeCancelButton: $('route-cancel-button'),
-  modeButtons: document.querySelectorAll('.mode-switch__button'),
+  modeButtons: document.querySelectorAll('[data-mode]'),
+  speedSwitch: $('speed-switch'),
+  speedButtons: document.querySelectorAll('[data-speed]'),
+  startSimButton: $('start-sim-button'),
   routeSummary: $('route-summary'),
   panelHint: $('panel-hint'),
   startNavButton: $('start-nav-button'),
@@ -140,6 +143,7 @@ export function renderPanel({
   els.arrivedName.textContent = destination?.name ?? '';
   els.panelHint.hidden = previewing || picking || navigating || arrived;
   els.startNavButton.disabled = routing || !route;
+  els.startSimButton.disabled = routing || !route;
 
   for (const button of els.modeButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
@@ -152,7 +156,13 @@ export function renderPanel({
 
 // ナビ中の表示。guidance は画面上部の案内(guidance.js の guidanceForDisplay の形)、
 // remaining は目的地までの残りの道のり(m)
-export function renderNavigation({ guidance, remaining, voice }) {
+export function renderNavigation({ guidance, remaining, voice, simSpeed }) {
+  // simSpeed はシミュレーションの倍率。GPS の案内中は null で、速度の切替を出さない
+  els.speedSwitch.hidden = simSpeed == null;
+  for (const button of els.speedButtons) {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.speed) === simSpeed));
+  }
+
   // voice は { supported, enabled }。音声が使えないブラウザではボタンを出さない
   els.voiceButton.hidden = !voice.supported;
   els.voiceButton.setAttribute('aria-pressed', String(voice.enabled));
@@ -189,8 +199,12 @@ export function bindHandlers({
   onSearch, onSearchClose,
   onPickStart, onUseGps, onDemoStart, onPickCancel,
   onRouteCancel, onModeChange,
-  onStartNav, onNavEnd, onArrivedBack, onVoiceToggle,
+  onStartNav, onNavEnd, onArrivedBack, onVoiceToggle, onStartSim, onSpeedChange,
 }) {
+  els.startSimButton.addEventListener('click', onStartSim);
+  for (const button of els.speedButtons) {
+    button.addEventListener('click', () => onSpeedChange(Number(button.dataset.speed)));
+  }
   els.voiceButton.addEventListener('click', onVoiceToggle);
   els.startNavButton.addEventListener('click', onStartNav);
   els.navEndButton.addEventListener('click', onNavEnd);

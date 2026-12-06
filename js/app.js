@@ -10,6 +10,7 @@ import { findRoute } from './routing.js';
 import { createNavigator } from './navigation.js';
 import { guidanceForDisplay, guidanceForSpeech } from './guidance.js';
 import * as voice from './voice.js';
+import { createSimulator } from './simulator.js';
 import { describeError } from './http.js';
 import { createMapView } from './map.js';
 import * as ui from './ui.js';
@@ -41,7 +42,7 @@ const state = {
 
   // ナビ
   // { source: 'gps' | 'sim', navigator, position: 最新の位置, result: navigator.update の結果,
-  //   announced: 読み上げ済みの曲がり角 }
+  //   announced: 読み上げ済みの曲がり角, simulator: シミュレーション走行(sim のときだけ) }
   nav: null,
 };
 
@@ -92,6 +93,11 @@ ui.bindHandlers({
   onStartNav: () => startNavigation('gps'),
   onNavEnd: backToMap,
   onArrivedBack: backToMap,
+  onStartSim: () => startNavigation('sim'),
+  onSpeedChange: (value) => {
+    state.nav?.simulator?.setMultiplier(value);
+    render();
+  },
   onVoiceToggle: () => {
     voice.setEnabled(!voice.isEnabled());
     render();
@@ -359,6 +365,7 @@ function startNavigation(source) {
     position: null,
     result: null,
     announced: new Set(),
+    simulator: null,
   };
   state.screen = 'NAVIGATING';
   state.follow = true;
@@ -369,6 +376,11 @@ function startNavigation(source) {
   if (source === 'gps') {
     mapView.setView(state.gps.latlng, NAV_ZOOM);
     handleNavPosition(state.gps);
+  } else {
+    // シミュレーションはルートの始まりから走る(F7)
+    mapView.setView(route.points[0], NAV_ZOOM);
+    state.nav.simulator = createSimulator(route, { onPosition: handleNavPosition });
+    state.nav.simulator.start();
   }
   render();
 }
@@ -416,6 +428,7 @@ function announceTurn(result, pos) {
 }
 
 function arrive() {
+  state.nav.simulator?.stop();
   voice.speak('目的地に到着しました', 'arrival');
   state.screen = 'ARRIVED';
   releaseWakeLock();
@@ -424,7 +437,10 @@ function arrive() {
 
 // 地図(MAP)に戻る。目的地・ルート・ナビを片付ける
 function backToMap() {
-  if (state.nav) voice.stop();
+  if (state.nav) {
+    state.nav.simulator?.stop();
+    voice.stop();
+  }
   state.nav = null;
   releaseWakeLock();
   state.destination = null;
@@ -517,5 +533,6 @@ function render() {
     guidance: result?.nextTurn ? guidanceForDisplay(result.nextTurn) : null,
     remaining: result?.remaining ?? null,
     voice: { supported: voice.isSupported(), enabled: voice.isEnabled() },
+    simSpeed: state.nav?.simulator?.getMultiplier() ?? null,
   });
 }

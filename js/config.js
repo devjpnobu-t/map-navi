@@ -67,3 +67,7 @@ export const ARRIVE_DISTANCE_M = { foot: 20, car: 30 };
 // 「基本の距離」と「今の速度で ANNOUNCE_LEAD_SECONDS 秒進む距離」の大きいほうで読み上げる
 export const ANNOUNCE_DISTANCE_M = { foot: 30, car: 200 };
 export const ANNOUNCE_LEAD_SECONDS = 8;
+
+// シミュレーション走行(design.md 5.1節)
+export const SIM_TICK_MS = 100; // 0.1秒ごとに位置を進める
+export const SIM_DEFAULT_SPEED_MPS = { foot: 4.8 / 3.6, car: 30 / 3.6 }; // 所要時間0の区間の速度
