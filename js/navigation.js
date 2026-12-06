@@ -33,6 +33,19 @@ export function createNavigator(route, { arriveDistance }) {
 
   let segmentIndex = 0; // 前回いた線分(points[i] → points[i + 1])
 
+  // 残りの所要時間(秒)。各区間の所要時間を、その区間の残りの道のりの割合で按分して足す(design.md 3.7節)
+  function remainingDuration(progress) {
+    let seconds = 0;
+    route.steps.forEach((step, i) => {
+      const start = step.distanceFromStart;
+      const end = route.steps[i + 1]?.distanceFromStart ?? total;
+      if (progress >= end || end <= start) return;
+      const ratio = (end - Math.max(progress, start)) / (end - start);
+      seconds += step.duration * ratio;
+    });
+    return seconds;
+  }
+
   // 現在地からいちばん近いルート上の点を探し、出発地からの道のりを返す
   function locate(latlng) {
     const last = points.length - 2;
@@ -77,6 +90,7 @@ export function createNavigator(route, { arriveDistance }) {
       return {
         progress,
         remaining,
+        remainingDuration: remainingDuration(progress),
         distanceFromRoute,
         nextTurn: nextIndex >= 0 ? toTurn(turns[nextIndex]) : null,
         followingTurn: nextIndex >= 0 ? toTurn(turns[nextIndex + 1]) : null,

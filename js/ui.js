@@ -156,7 +156,7 @@ export function renderPanel({
 
 // ナビ中の表示。guidance は画面上部の案内(guidance.js の guidanceForDisplay の形)、
 // remaining は目的地までの残りの道のり(m)
-export function renderNavigation({ guidance, remaining, voice, simSpeed }) {
+export function renderNavigation({ guidance, remaining, eta, voice, simSpeed }) {
   // simSpeed はシミュレーションの倍率。GPS の案内中は null で、速度の切替を出さない
   els.speedSwitch.hidden = simSpeed == null;
   for (const button of els.speedButtons) {
@@ -175,7 +175,15 @@ export function renderNavigation({ guidance, remaining, voice, simSpeed }) {
     els.guidanceRoad.textContent = guidance.road;
     els.guidanceRoad.hidden = !guidance.road;
   }
-  els.navSummary.textContent = remaining == null ? '' : `残り ${formatDistance(remaining)}`;
+  // 下部:残りの道のりと到着予定時刻(F9)
+  let summary = remaining == null ? '' : `残り ${formatDistance(remaining)}`;
+  if (eta) summary += ` ・ 到着予定 ${formatClock(eta)}`;
+  els.navSummary.textContent = summary;
+}
+
+// 時刻の表示(例:14:05)
+function formatClock(date) {
+  return date.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
 }
 
 // 距離の表示(例:850m、3.2km)

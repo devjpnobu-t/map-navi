@@ -427,6 +427,12 @@ function announceTurn(result, pos) {
   voice.speak(guidanceForSpeech(turn, close ? following : null));
 }
 
+// 到着予定時刻 = 今の時刻 + 残りの所要時間。シミュレーション中は速度の倍率で割る(F9)
+function estimateArrival(remainingSeconds) {
+  const multiplier = state.nav?.simulator?.getMultiplier() ?? 1;
+  return new Date(Date.now() + (remainingSeconds * 1000) / multiplier);
+}
+
 function arrive() {
   state.nav.simulator?.stop();
   voice.speak('目的地に到着しました', 'arrival');
@@ -532,6 +538,7 @@ function render() {
   ui.renderNavigation({
     guidance: result?.nextTurn ? guidanceForDisplay(result.nextTurn) : null,
     remaining: result?.remaining ?? null,
+    eta: result ? estimateArrival(result.remainingDuration) : null,
     voice: { supported: voice.isSupported(), enabled: voice.isEnabled() },
     simSpeed: state.nav?.simulator?.getMultiplier() ?? null,
   });
