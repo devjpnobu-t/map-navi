@@ -26,22 +26,22 @@
 
 ```mermaid
 stateDiagram-v2
-    state "地図 (MAP)" as MAP
-    state "検索結果 (SEARCH_RESULTS)" as SEARCH_RESULTS
-    state "ルート確認 (ROUTE_PREVIEW)" as ROUTE_PREVIEW
-    state "ナビ中 (NAVIGATING)" as NAVIGATING
-    state "到着 (ARRIVED)" as ARRIVED
+    state "地図 MAP" as MAP
+    state "検索結果 SEARCH_RESULTS" as SEARCH_RESULTS
+    state "ルート確認 ROUTE_PREVIEW" as ROUTE_PREVIEW
+    state "ナビ中 NAVIGATING" as NAVIGATING
+    state "到着 ARRIVED" as ARRIVED
 
     [*] --> MAP : アプリを開く
     MAP --> SEARCH_RESULTS : 検索ボタンを押す
     SEARCH_RESULTS --> SEARCH_RESULTS : 再検索
     SEARCH_RESULTS --> MAP : 閉じる
-    SEARCH_RESULTS --> ROUTE_PREVIEW : 候補を選ぶ(ルート検索に成功)
-    MAP --> ROUTE_PREVIEW : 地図を長押し(ルート検索に成功)
-    ROUTE_PREVIEW --> ROUTE_PREVIEW : 徒歩/車を切り替える
+    SEARCH_RESULTS --> ROUTE_PREVIEW : 候補を選びルート検索に成功
+    MAP --> ROUTE_PREVIEW : 地図を長押ししルート検索に成功
+    ROUTE_PREVIEW --> ROUTE_PREVIEW : 徒歩と車を切り替える
     ROUTE_PREVIEW --> MAP : 取消
-    ROUTE_PREVIEW --> NAVIGATING : 案内開始 / シミュレーション開始
-    NAVIGATING --> NAVIGATING : ルートを外れた(リルート F8)
+    ROUTE_PREVIEW --> NAVIGATING : 案内開始 または シミュレーション開始
+    NAVIGATING --> NAVIGATING : ルートを外れた F8 リルート
     NAVIGATING --> ARRIVED : 目的地に着いた
     NAVIGATING --> MAP : 終了
     ARRIVED --> MAP : 地図に戻る
