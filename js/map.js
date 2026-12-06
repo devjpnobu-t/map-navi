@@ -14,7 +14,9 @@ const LOCATE_ICON = `
   <path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/>
 </svg>`;
 
-export function createMapView(elementId, { onLocateClick, onMapClick, onUserMove, onTileError }) {
+export function createMapView(elementId, {
+  onLocateClick, onMapClick, onMapLongPress, onUserMove, onTileError,
+}) {
   const map = L.map(elementId, { zoomControl: false }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
 
   const tiles = L.tileLayer(TILE_URL, { maxZoom: MAX_ZOOM, attribution: TILE_ATTRIBUTION }).addTo(map);
@@ -39,6 +41,8 @@ export function createMapView(elementId, { onLocateClick, onMapClick, onUserMove
   const locateControl = new LocateControl().addTo(map);
 
   map.on('click', (e) => onMapClick([e.latlng.lat, e.latlng.lng]));
+  // 長押し(PC は右クリック)。iPhone の Safari では Leaflet が長押しをこのイベントに変えてくれる
+  map.on('contextmenu', (e) => onMapLongPress([e.latlng.lat, e.latlng.lng]));
   map.on('dragstart', onUserMove);
 
   // 下部パネルの高さや画面の向きが変わったら、地図の大きさを合わせ直す
@@ -47,6 +51,26 @@ export function createMapView(elementId, { onLocateClick, onMapClick, onUserMove
   let userMarker = null;
   let accuracyCircle = null;
   let startMarker = null;
+  let destMarker = null;
+
+  // 文字入りのピン(出発・到着)を、置く・動かす・消す
+  function placePin(marker, latlng, label, modifier) {
+    if (!latlng) {
+      marker?.remove();
+      return null;
+    }
+    if (marker) return marker.setLatLng(latlng);
+    return L.marker(latlng, {
+      icon: L.divIcon({
+        className: `pin pin--${modifier}`,
+        html: `<span>${label}</span>`,
+        iconSize: [52, 30],
+        iconAnchor: [26, 38],
+      }),
+      keyboard: false,
+      interactive: false,
+    }).addTo(map);
+  }
 
   return {
     // 現在地のマーカー(進行方向の矢印つき)と誤差の円を表示する
@@ -82,25 +106,18 @@ export function createMapView(elementId, { onLocateClick, onMapClick, onUserMove
 
     // 手動で指定した出発地のマーカー。null なら消す
     setStartMarker(latlng) {
-      if (!latlng) {
-        startMarker?.remove();
-        startMarker = null;
-        return;
-      }
-      if (!startMarker) {
-        startMarker = L.marker(latlng, {
-          icon: L.divIcon({
-            className: 'start-pin',
-            html: '<span>出発</span>',
-            iconSize: [52, 30],
-            iconAnchor: [26, 38],
-          }),
-          keyboard: false,
-          interactive: false,
-        }).addTo(map);
-      } else {
-        startMarker.setLatLng(latlng);
-      }
+      startMarker = placePin(startMarker, latlng, '出発', 'start');
+    },
+
+    // 目的地のマーカー。null なら消す
+    setDestinationMarker(latlng) {
+      destMarker = placePin(destMarker, latlng, '到着', 'dest');
+    },
+
+    // 今の地図の範囲 [西, 北, 東, 南](検索で近くを優先するため)
+    getViewbox() {
+      const b = map.getBounds();
+      return [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()];
     },
 
     // 指定の位置を中心にする。今より引いた拡大率にはしない

@@ -11,14 +11,37 @@
   <div id="app">
     <div id="map-area">
       <div id="map"></div>
-      <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+      <!-- 地図の上に重ねる部品(上から検索ボックス、検索結果、メッセージ) -->
+      <div class="top-area">
+        <form id="search-form" class="search-form" role="search">
+          <input id="search-input" class="search-form__input" type="search"
+                 placeholder="住所・施設名で検索" aria-label="住所・施設名"
+                 enterkeyhint="search" autocomplete="off">
+          <button id="search-button" type="submit" class="button button--primary">検索</button>
+        </form>
+
+        <div id="search-results" class="search-results" hidden>
+          <div class="search-results__header">
+            <span id="search-results-title" class="search-results__title"></span>
+            <button id="search-close-button" type="button" class="link-button">閉じる</button>
+          </div>
+          <ul id="search-results-list" class="search-results__list"></ul>
+          <p id="search-results-empty" class="search-results__empty" hidden></p>
+        </div>
+
+        <div id="message" class="message" role="status" aria-live="polite" hidden>
+          <span id="message-text"></span>
+          <button id="message-action" type="button" class="link-button" hidden></button>
+        </div>
+      </div>
     </div>
 
     <div id="panel" class="panel">
       <!-- 出発地の表示 -->
-      <div id="start-row" class="start-row">
-        <span class="start-row__label">出発地</span>
-        <span id="start-name" class="start-row__name">現在地を取得中…</span>
+      <div id="start-row" class="point-row">
+        <span class="tag tag--start">出発地</span>
+        <span id="start-name" class="point-row__name">現在地を取得中…</span>
         <button id="use-gps-button" type="button" class="button" hidden>現在地を使う</button>
         <button id="pick-start-button" type="button" class="button">地図で指定</button>
       </div>
@@ -26,11 +49,22 @@
       <!-- 出発地の手動指定 -->
       <div id="pick-panel" class="pick-panel" hidden>
         <p class="pick-panel__text">地図をタップして、出発地を指定してください</p>
-        <div class="pick-panel__buttons">
-          <button id="demo-start-button" type="button" class="button button--primary"></button>
+        <div class="button-row">
+          <button id="demo-start-button" type="button" class="button button--primary button--wide"></button>
           <button id="pick-cancel-button" type="button" class="button">キャンセル</button>
         </div>
       </div>
+
+      <!-- ルート確認 -->
+      <div id="route-panel" class="route-panel" hidden>
+        <div class="point-row">
+          <span class="tag tag--dest">目的地</span>
+          <span id="dest-name" class="point-row__name"></span>
+          <button id="route-cancel-button" type="button" class="button">取消</button>
+        </div>
+      </div>
+
+      <p id="panel-hint" class="panel__hint">検索するか、地図を長押し(PCは右クリック)して目的地を指定</p>
     </div>
   </div>
 

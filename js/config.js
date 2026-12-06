@@ -19,7 +19,7 @@ export const DEMO_START = {
   latlng: [35.6813, 139.7697],
 };
 
-// 地図をタップして指定した出発地の名前(design.md 確認事項12)
+// 地図で指定した出発地・目的地の名前(design.md 確認事項12)
 export const PICKED_POINT_NAME = '地図で指定した地点';
 
 // 位置情報(Geolocation API)の取得条件
@@ -38,3 +38,11 @@ export const HEADING_MIN_MOVE_M = 10; // 位置の変化から向きを出すと
 
 // メッセージを自動で消すまでの時間(ミリ秒)
 export const MESSAGE_TIMEOUT_MS = 4000;
+
+// 外部サービスの応答を待つ時間(ミリ秒。design.md 6.3節)
+export const REQUEST_TIMEOUT_MS = 10000;
+
+// 住所・施設検索(Nominatim。design.md 4.1節)
+export const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
+export const NOMINATIM_INTERVAL_MS = 1000; // 1秒に1回まで
+export const SEARCH_LIMIT = 5;
